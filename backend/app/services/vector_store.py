@@ -21,7 +21,12 @@ class VectorStore:
 
     def search(self, embedding: list[float], top_k: int = 4) -> list[dict]:
         """Shobcheye kachher top_k chunk dey. distance joto kom, toto kachher."""
-        res = self.collection.query(query_embeddings=[embedding], n_results=top_k)
+        count = self.collection.count()
+        if count == 0:
+            return []
+        res = self.collection.query(
+            query_embeddings=[embedding], n_results=min(top_k, count)
+        )
         results = []
         for i, chunk_id in enumerate(res["ids"][0]):
             results.append(
@@ -33,6 +38,16 @@ class VectorStore:
                 }
             )
         return results
+
+    def all_chunks(self) -> list[dict]:
+        """Shob chunk dey (keyword search er jonno)."""
+        res = self.collection.get()
+        return [
+            {"id": chunk_id, "text": text, "metadata": meta}
+            for chunk_id, text, meta in zip(
+                res["ids"], res["documents"], res["metadatas"]
+            )
+        ]
 
     def delete_document(self, document_id: int) -> None:
         """Ekta document er shob chunk muche dey (delete ba replace er jonno)."""
