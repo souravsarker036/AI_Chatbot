@@ -8,6 +8,7 @@ from app.db.documents import DocumentRepo
 from app.dependencies import get_embedder, get_repo, get_store, get_upload_dir
 from app.main import app
 from app.services.vector_store import VectorStore
+from app.auth import require_admin
 
 
 class FakeEmbedder:
@@ -29,6 +30,7 @@ def env(tmp_path):
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_repo] = lambda: repo
     app.dependency_overrides[get_upload_dir] = lambda: uploads
+    app.dependency_overrides[require_admin] = lambda: None
 
     yield {
         "client": TestClient(app),

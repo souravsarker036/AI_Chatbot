@@ -3,11 +3,12 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 
+from app.auth import require_admin
 from app.dependencies import get_embedder, get_repo, get_store, get_upload_dir
 from app.services.ingestion import ingest_document
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 ALLOWED_TYPES = {"pdf", "docx", "xlsx"}
