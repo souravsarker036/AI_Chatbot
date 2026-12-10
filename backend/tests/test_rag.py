@@ -85,3 +85,18 @@ def test_history_AI_ke_pathano_hoy(store):
     )
 
     assert seen["roles"] == ["system", "user", "assistant", "user"]
+
+
+def test_uttor_theke_context_tag_muche_dey(store):
+    add_catalog(store)
+
+    result = answer_question(
+        "Alpha X200 price?",
+        FakeEmbedder(),
+        store,
+        generate=lambda messages: "<context>Price is 5000 BDT</context>",
+    )
+
+    assert "<context>" not in result["answer"]
+    assert "</context>" not in result["answer"]
+    assert "5000 BDT" in result["answer"]

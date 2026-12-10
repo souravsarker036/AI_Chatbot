@@ -17,6 +17,9 @@ def answer_question(
     messages = build_messages(question, chunks, history=history)
     answer = generate(messages)
 
+    # free model kokhono kokhono prompt er tag uttor e dhukiye dey, ta muche dei
+    answer = answer.replace("<context>", "").replace("</context>", "").strip()
+
     # AI nijei "pai ni" bolle source dekhanor mane nei
     if NOT_FOUND_MESSAGE in answer:
         return {"answer": answer, "sources": []}
