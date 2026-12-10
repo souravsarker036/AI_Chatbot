@@ -1,7 +1,7 @@
 import hashlib
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 
 from app.dependencies import get_embedder, get_repo, get_store, get_upload_dir
 from app.services.ingestion import ingest_document
@@ -79,3 +79,34 @@ def upload_document(
 
     repo.set_status(doc["id"], "ready")
     return repo.get(doc["id"])
+
+
+@router.get("/api/documents")
+def list_documents(repo=Depends(get_repo)):
+    return repo.list_all()
+
+
+@router.get("/api/documents/{document_id}")
+def get_document(document_id: int, repo=Depends(get_repo)):
+    doc = repo.get(document_id)
+    if doc is None:
+        raise HTTPException(404, "Document not found.")
+    return doc
+
+
+@router.delete("/api/documents/{document_id}", status_code=204)
+def delete_document(
+    document_id: int,
+    store=Depends(get_store),
+    repo=Depends(get_repo),
+    upload_dir=Depends(get_upload_dir),
+):
+    doc = repo.get(document_id)
+    if doc is None:
+        raise HTTPException(404, "Document not found.")
+
+    # tin jaygar data-i muchte hobe, noile purono price chatbot bolei jabe
+    store.delete_document(document_id)
+    (upload_dir / f"{document_id}.{doc['file_type']}").unlink(missing_ok=True)
+    repo.delete(document_id)
+    return Response(status_code=204)
