@@ -1,10 +1,17 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_embedder, get_repo, get_store, get_upload_dir
+from app.dependencies import (
+    get_conversations,
+    get_embedder,
+    get_repo,
+    get_store,
+    get_upload_dir,
+)
 from app.db.documents import DocumentRepo
 from app.main import app
 from app.services.vector_store import VectorStore
+from app.db.conversations import ConversationRepo
 
 HEADERS = {"X-Admin-Password": "secret-pass"}
 
@@ -32,6 +39,11 @@ def client(tmp_path, monkeypatch):
 
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+    app.dependency_overrides[get_conversations] = lambda: ConversationRepo(
+        str(tmp_path / "conv.db")
+    )
 
 
 def test_password_chhara_list_401(client):

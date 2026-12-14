@@ -1,7 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_embedder, get_generate, get_store
+from app.db.conversations import ConversationRepo
+from app.dependencies import (
+    get_conversations,
+    get_embedder,
+    get_generate,
+    get_store,
+)
 from app.main import app
 from app.services.llm_service import LLMError
 from app.services.vector_store import VectorStore
@@ -13,7 +19,12 @@ class FakeEmbedder:
 
 
 @pytest.fixture
-def client(tmp_path):
+def conversations(tmp_path):
+    return ConversationRepo(str(tmp_path / "app.db"))
+
+
+@pytest.fixture
+def client(tmp_path, conversations):
     store = VectorStore(path=str(tmp_path / "chroma"))
     store.add_chunks([
         {
@@ -29,6 +40,7 @@ def client(tmp_path):
     ])
     app.dependency_overrides[get_embedder] = lambda: FakeEmbedder()
     app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_conversations] = lambda: conversations
     app.dependency_overrides[get_generate] = lambda: (
         lambda messages: "Alpha X200 costs 5000 BDT."
     )
@@ -76,3 +88,45 @@ def test_AI_service_down_hole_502_ar_secret_leak_hoy_na(client):
 
     assert res.status_code == 502
     assert "secret" not in res.text
+
+
+def test_proshno_korle_conversation_id_ashe_ar_message_save_hoy(client, conversations):
+    res = client.post("/api/chat", json={"question": "Alpha X200 price?"})
+
+    conversation_id = res.json()["conversation_id"]
+    assert len(conversation_id) == 32
+    msgs = conversations.get_messages(conversation_id)
+    assert [m["role"] for m in msgs] == ["user", "assistant"]
+    assert msgs[0]["content"] == "Alpha X200 price?"
+    assert msgs[1]["sources"][0]["label"] == "catalog.xlsx, sheet Products"
+
+
+def test_conversation_id_dile_ekoi_conversation_e_message_jog_hoy(client, conversations):
+    first = client.post("/api/chat", json={"question": "First?"}).json()
+    client.post(
+        "/api/chat",
+        json={"question": "Second?", "conversation_id": first["conversation_id"]},
+    )
+
+    msgs = conversations.get_messages(first["conversation_id"])
+    assert [m["content"] for m in msgs if m["role"] == "user"] == ["First?", "Second?"]
+    assert len(conversations.list_all()) == 1
+
+
+def test_nei_emon_conversation_id_dile_404(client):
+    res = client.post(
+        "/api/chat", json={"question": "Hello", "conversation_id": "nope"}
+    )
+    assert res.status_code == 404
+
+
+def test_AI_fail_korle_kichu_save_hoy_na(client, conversations):
+    def broken(messages):
+        raise LLMError("down")
+
+    app.dependency_overrides[get_generate] = lambda: broken
+
+    res = client.post("/api/chat", json={"question": "Alpha X200 price?"})
+
+    assert res.status_code == 502
+    assert conversations.list_all() == []

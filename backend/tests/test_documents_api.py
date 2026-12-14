@@ -113,8 +113,9 @@ def test_boro_file_reject(env, monkeypatch):
 
 
 def test_ek_file_duibar_upload_korle_409(env):
-    first = upload(env["client"], "catalog.xlsx", xlsx_bytes())
-    second = upload(env["client"], "copy.xlsx", xlsx_bytes())
+    data = xlsx_bytes()  # ekbar-i banai, noile duibar alada file hoye jay
+    first = upload(env["client"], "catalog.xlsx", data)
+    second = upload(env["client"], "copy.xlsx", data)
 
     assert first.status_code == 201
     assert second.status_code == 409

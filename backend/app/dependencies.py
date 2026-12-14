@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from app.db.conversations import ConversationRepo
 from app.db.documents import DocumentRepo
 from app.services.embeddings import Embedder
 from app.services.llm_service import generate_answer
@@ -27,6 +28,12 @@ def get_store() -> VectorStore:
 def get_repo() -> DocumentRepo:
     STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     return DocumentRepo(str(DB_PATH))
+
+
+@lru_cache
+def get_conversations() -> ConversationRepo:
+    STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+    return ConversationRepo(str(DB_PATH))
 
 
 def get_upload_dir() -> Path:
