@@ -30,3 +30,36 @@ export function sendChat(question, history) {
     body: JSON.stringify({ question, history }),
   })
 }
+
+
+function adminHeaders(password) {
+  return { 'X-Admin-Password': password }
+}
+
+export function checkAdmin(password) {
+  return request('/api/admin/check', {
+    method: 'POST',
+    headers: adminHeaders(password),
+  })
+}
+
+export function listDocuments(password) {
+  return request('/api/documents', { headers: adminHeaders(password) })
+}
+
+export function uploadDocument(file, password) {
+  const body = new FormData()
+  body.append('file', file)
+  return request('/api/documents/upload', {
+    method: 'POST',
+    headers: adminHeaders(password),
+    body,
+  })
+}
+
+export function deleteDocument(id, password) {
+  return request(`/api/documents/${id}`, {
+    method: 'DELETE',
+    headers: adminHeaders(password),
+  })
+}

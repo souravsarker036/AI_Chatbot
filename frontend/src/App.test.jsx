@@ -25,5 +25,5 @@ test('Admin tab e gele upload dekhay, Chat e fire gele input dekhay', async () =
   expect(screen.getByLabelText(/upload document/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /^chat$/i }))
-  expect(screen.getByPlaceholderText(/ask a question/i)).toBeInTheDocument()
+  expect(screen.getByLabelText(/admin password/i)).toBeInTheDocument()
 })
