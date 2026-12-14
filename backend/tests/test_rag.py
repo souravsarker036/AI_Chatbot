@@ -100,16 +100,18 @@ def test_history_AI_ke_pathano_hoy(store):
 
 def test_uttor_theke_context_tag_muche_dey(store):
     add_catalog(store)
+    # tag ta ek sathe na likhe jor kore banai, jate copy korle na kete jay
+    open_tag = "<" + "context>"
+    close_tag = "<" + "/context>"
 
     result = answer_question(
         "Alpha X200 price?",
         FakeEmbedder(),
         store,
-        generate=lambda messages: "<context>Price is 5000 BDT</context>",
+        generate=lambda messages: f"{open_tag}Price is 5000 BDT{close_tag}",
     )
 
-    assert "<context>" not in result["answer"]
-    assert "</context>" not in result["answer"]
+    assert "context>" not in result["answer"]
     assert "5000 BDT" in result["answer"]
 
 
@@ -140,3 +142,30 @@ def test_history_na_thakle_shudhu_proshno_diye_khoje(store):
     answer_question("Alpha?", embedder, store, generate=lambda messages: "ok")
 
     assert embedder.queries == ["Alpha?"]
+
+
+def test_shudhu_je_chunk_uttore_babohar_hoyeche_seta_source_e_ashe(store):
+    store.add_chunks([
+        {
+            "id": "1-0",
+            "text": "Product Name: Alpha X200\nSKU: A101\nPrice: 5000 BDT",
+            "embedding": [1.0, 0.0],
+            "metadata": {"document_id": 1, "filename": "catalog.xlsx"},
+        },
+        {
+            "id": "1-1",
+            "text": "Product Name: Beta B15\nSKU: B202\nPrice: 7500 BDT",
+            "embedding": [0.9, 0.1],
+            "metadata": {"document_id": 1, "filename": "catalog.xlsx"},
+        },
+    ])
+
+    result = answer_question(
+        "Alpha price?",
+        FakeEmbedder(),
+        store,
+        generate=lambda messages: "Alpha X200 costs 5000 BDT.",
+    )
+
+    assert len(result["sources"]) == 1
+    assert "A101" in result["sources"][0]["text"]

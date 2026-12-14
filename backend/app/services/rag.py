@@ -1,6 +1,7 @@
 from app.services.llm_service import generate_answer
 from app.services.prompt import NOT_FOUND_MESSAGE, build_messages, source_label
 from app.services.retrieval import retrieve
+from app.services.sources import select_sources
 
 MAX_QUERY_CONTEXT_CHARS = 300
 
@@ -39,7 +40,6 @@ def answer_question(
     if NOT_FOUND_MESSAGE in answer:
         return {"answer": answer, "sources": []}
 
-    sources = [
-        {"label": source_label(c["metadata"]), "text": c["text"]} for c in chunks
-    ]
+    used = select_sources(answer, chunks)
+    sources = [{"label": source_label(c["metadata"]), "text": c["text"]} for c in used]
     return {"answer": answer, "sources": sources}
