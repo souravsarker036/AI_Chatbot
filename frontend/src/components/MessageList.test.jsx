@@ -21,3 +21,23 @@ test('loading false hole Thinking dekhay na', () => {
   render(<MessageList messages={[]} loading={false} />)
   expect(screen.queryByText(/thinking/i)).not.toBeInTheDocument()
 })
+
+test('assistant message er sources collapse kore dekhay', () => {
+  const messages = [
+    {
+      role: 'assistant',
+      content: 'Price is 5000',
+      sources: [{ label: 'catalog.xlsx, sheet Products', text: 'Price: 5000' }],
+    },
+  ]
+  render(<MessageList messages={messages} />)
+
+  expect(screen.getByText(/sources \(1\)/i)).toBeInTheDocument()
+  expect(screen.getByText('catalog.xlsx, sheet Products')).toBeInTheDocument()
+})
+
+test('error message alert hishebe dekhay', () => {
+  render(<MessageList messages={[{ role: 'error', content: 'Cannot reach' }]} />)
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Cannot reach')
+})
