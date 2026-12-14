@@ -10,6 +10,17 @@ class FakeEmbedder:
         return [1.0, 0.0]
 
 
+class RecordingEmbedder:
+    """Konta khujte pathano hoyeche ta mone rakhe."""
+
+    def __init__(self):
+        self.queries = []
+
+    def embed_query(self, text):
+        self.queries.append(text)
+        return [1.0, 0.0]
+
+
 @pytest.fixture
 def store(tmp_path):
     return VectorStore(path=str(tmp_path / "chroma"))
@@ -100,3 +111,32 @@ def test_uttor_theke_context_tag_muche_dey(store):
     assert "<context>" not in result["answer"]
     assert "</context>" not in result["answer"]
     assert "5000 BDT" in result["answer"]
+
+
+def test_follow_up_proshne_ager_proshno_khujar_shomoy_jog_hoy(store):
+    add_catalog(store)
+    embedder = RecordingEmbedder()
+    history = [
+        {"role": "user", "content": "What is the price of Gamma G7?"},
+        {"role": "assistant", "content": "12000 BDT"},
+    ]
+
+    answer_question(
+        "What is its warranty?",
+        embedder,
+        store,
+        history=history,
+        generate=lambda messages: "ok",
+    )
+
+    assert "Gamma G7" in embedder.queries[0]
+    assert "warranty" in embedder.queries[0]
+
+
+def test_history_na_thakle_shudhu_proshno_diye_khoje(store):
+    add_catalog(store)
+    embedder = RecordingEmbedder()
+
+    answer_question("Alpha?", embedder, store, generate=lambda messages: "ok")
+
+    assert embedder.queries == ["Alpha?"]

@@ -16,21 +16,28 @@ async function request(path, options = {}) {
     } catch {
       // json na hole upore er default message-i thakbe
     }
-    throw new Error(message)
+    const error = new Error(message)
+    error.status = res.status
+    throw error
   }
 
   if (res.status === 204) return null
   return res.json()
 }
 
-export function sendChat(question, history) {
+export function sendChat(question, history, conversationId = null) {
+  const body = { question, history }
+  if (conversationId) body.conversation_id = conversationId
   return request('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, history }),
+    body: JSON.stringify(body),
   })
 }
 
+export function getConversation(conversationId) {
+  return request(`/api/conversations/${encodeURIComponent(conversationId)}`)
+}
 
 function adminHeaders(password) {
   return { 'X-Admin-Password': password }

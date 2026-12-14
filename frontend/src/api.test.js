@@ -1,5 +1,12 @@
 import { vi } from 'vitest'
-import { checkAdmin, deleteDocument, listDocuments, sendChat, uploadDocument } from './api'
+import {
+  checkAdmin,
+  deleteDocument,
+  getConversation,
+  listDocuments,
+  sendChat,
+  uploadDocument,
+} from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -100,4 +107,59 @@ test('checkAdmin POST kore', async () => {
 
   expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/admin\/check$/)
   expect(fetchMock.mock.calls[0][1].method).toBe('POST')
+})
+
+
+test('conversation_id thakle request body te pathay', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ answer: 'hi', sources: [] }),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  await sendChat('Q?', [], 'abc123')
+
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body).conversation_id).toBe('abc123')
+})
+
+test('conversation_id na thakle body te oi field thake na', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ answer: 'hi', sources: [] }),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  await sendChat('Q?', [])
+
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty(
+    'conversation_id'
+  )
+})
+
+test('getConversation sothik url e jay', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ messages: [] }),
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  await getConversation('abc123')
+
+  expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/conversations\/abc123$/)
+})
+
+test('error e HTTP status thake', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      json: async () => ({ detail: 'Conversation not found.' }),
+    })
+  )
+
+  await expect(getConversation('x')).rejects.toMatchObject({ status: 404 })
 })
