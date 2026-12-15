@@ -94,6 +94,10 @@ To measure search quality on a sample catalogue: `python eval_retrieval.py`
 - Document text is sent to the AI provider (OpenRouter) to write each answer. Check
   that the provider's data policy is acceptable before using confidential documents.
   Some free models may use prompts for training.
+- Chat is limited to 20 requests per minute per IP address; five wrong admin
+  passwords block further attempts for five minutes. These limits are kept in
+  memory and reset when the server restarts. Behind a reverse proxy, configure
+  it to pass the real client address, or every visitor will count as one.
 
 ## Known limitations
 

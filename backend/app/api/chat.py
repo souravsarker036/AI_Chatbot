@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.dependencies import (
@@ -9,6 +9,7 @@ from app.dependencies import (
     get_generate,
     get_store,
 )
+from app.ratelimit import chat_limiter
 from app.services.llm_service import LLMError
 from app.services.rag import answer_question
 
@@ -29,11 +30,20 @@ class ChatRequest(BaseModel):
 @router.post("/api/chat")
 def chat(
     req: ChatRequest,
+    request: Request,
     embedder=Depends(get_embedder),
     store=Depends(get_store),
     generate=Depends(get_generate),
     conversations=Depends(get_conversations),
 ):
+    client = request.client.host if request.client else "unknown"
+    if not chat_limiter.allow(client):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests. Please wait a minute and try again.",
+            headers={"Retry-After": "60"},
+        )
+
     question = req.question.strip()
     if not question:
         raise HTTPException(status_code=422, detail="Question must not be empty")
