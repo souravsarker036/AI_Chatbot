@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import ChatInput from './ChatInput'
 import MessageList from './MessageList'
+import Welcome from './Welcome'
+import { PlusIcon } from './icons'
 import { getConversation, sendChat } from '../api'
 
 const MAX_HISTORY = 6
@@ -106,18 +108,34 @@ export default function ChatPage() {
     saveId(null)
   }
 
+  const showWelcome = !restoring && !loading && messages.length === 0
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex justify-end border-b px-4 py-2">
+      <div className="flex justify-end border-b border-slate-200 px-4 py-2 dark:border-slate-800">
         <button
           onClick={handleNewChat}
           disabled={loading}
-          className="text-sm text-blue-600 hover:underline disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-400 dark:hover:bg-slate-800"
         >
+          <PlusIcon className="h-4 w-4" />
           New chat
         </button>
       </div>
-      <MessageList messages={messages} loading={loading} />
+
+      {restoring ? (
+        <div
+          role="status"
+          className="flex flex-1 items-center justify-center text-sm text-slate-400"
+        >
+          Loading conversation...
+        </div>
+      ) : showWelcome ? (
+        <Welcome onPick={handleSend} />
+      ) : (
+        <MessageList messages={messages} loading={loading} />
+      )}
+
       <ChatInput onSend={handleSend} />
     </div>
   )

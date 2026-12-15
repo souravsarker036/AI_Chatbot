@@ -44,3 +44,21 @@ test('khali ba shudhu space er message pathano jay na', async () => {
 
   expect(onSend).not.toHaveBeenCalled()
 })
+
+test('Shift+Enter e message jay na, notun line hoy', async () => {
+  const user = userEvent.setup()
+  const onSend = vi.fn()
+  render(<ChatInput onSend={onSend} />)
+  const input = screen.getByPlaceholderText(/ask a question/i)
+
+  await user.type(input, 'a{Shift>}{Enter}{/Shift}b')
+
+  expect(onSend).not.toHaveBeenCalled()
+  expect(input).toHaveValue('a\nb')
+})
+
+test('khali thakle Send button bondho thake', () => {
+  render(<ChatInput onSend={() => {}} />)
+
+  expect(screen.getByRole('button', { name: /send/i })).toBeDisabled()
+})

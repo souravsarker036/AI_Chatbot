@@ -138,3 +138,32 @@ test('New chat chat muche dey ar notun conversation shuru kore', async () => {
   await screen.findByText('A2')
   expect(api.sendChat).toHaveBeenLastCalledWith('Q2', [], null)
 })
+
+test('khali chat e welcome ar suggestion dekhay', () => {
+  render(<ChatPage />)
+
+  expect(
+    screen.getByRole('heading', { name: /how can i help you/i })
+  ).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'What products do you offer?' })
+  ).toBeInTheDocument()
+})
+
+test('suggestion e click korle oi proshno jay ar welcome chole jay', async () => {
+  api.sendChat.mockResolvedValue({
+    answer: 'We sell routers',
+    sources: [],
+    conversation_id: 'abc',
+  })
+  const user = userEvent.setup()
+  render(<ChatPage />)
+
+  await user.click(screen.getByRole('button', { name: 'What products do you offer?' }))
+
+  expect(await screen.findByText('We sell routers')).toBeInTheDocument()
+  expect(api.sendChat).toHaveBeenCalledWith('What products do you offer?', [], null)
+  expect(
+    screen.queryByRole('heading', { name: /how can i help you/i })
+  ).not.toBeInTheDocument()
+})

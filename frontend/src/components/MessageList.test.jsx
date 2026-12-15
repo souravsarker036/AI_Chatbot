@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import MessageList from './MessageList'
 
 test('user ar assistant duitor message dekhay', () => {
@@ -40,4 +41,22 @@ test('error message alert hishebe dekhay', () => {
   render(<MessageList messages={[{ role: 'error', content: 'Cannot reach' }]} />)
 
   expect(screen.getByRole('alert')).toHaveTextContent('Cannot reach')
+})
+
+test('assistant er uttor copy kora jay', async () => {
+  const user = userEvent.setup()
+  render(
+    <MessageList messages={[{ role: 'assistant', content: 'Price is 5000' }]} />
+  )
+
+  await user.click(screen.getByRole('button', { name: /copy/i }))
+
+  expect(await navigator.clipboard.readText()).toBe('Price is 5000')
+  expect(await screen.findByRole('button', { name: /copied/i })).toBeInTheDocument()
+})
+
+test('user er message e copy button thake na', () => {
+  render(<MessageList messages={[{ role: 'user', content: 'Hello' }]} />)
+
+  expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument()
 })
